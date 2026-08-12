@@ -40,7 +40,43 @@ document.addEventListener('DOMContentLoaded', function () {
       <div class="footer-bottom">
         <span>© 2026 Mondol Group of Industries</span>
         <span>Vertically integrated knit manufacturing, built for export excellence.</span>
+        <span id="visitor-counter" style="margin-left:12px;color:rgba(241,237,228,0.95);">Visitors: <strong id="visitor-count">—</strong></span>
       </div>
     </div>
   `;
+  
+  // Visitor counter: try countapi.xyz then fall back to localStorage
+  (function updateVisitorCount() {
+    const countEl = footer.querySelector('#visitor-count');
+    if (!countEl) return;
+
+    const namespace = 'mondol-group-of-industries';
+    const key = 'visitors';
+    const url = `https://api.countapi.xyz/hit/${encodeURIComponent(namespace)}/${encodeURIComponent(key)}`;
+
+    // show loading indicator
+    countEl.textContent = '...';
+
+    fetch(url, { method: 'GET' })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data && typeof data.value === 'number') {
+          countEl.textContent = data.value;
+        } else {
+          throw new Error('unexpected response');
+        }
+      })
+      .catch(() => {
+        // fallback: per-browser counter stored in localStorage
+        try {
+          const storageKey = 'local_visitor_count';
+          let v = parseInt(localStorage.getItem(storageKey) || '0', 10) || 0;
+          v += 1;
+          localStorage.setItem(storageKey, String(v));
+          countEl.textContent = v;
+        } catch (e) {
+          countEl.textContent = 'N/A';
+        }
+      });
+  })();
 });
